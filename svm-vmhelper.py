@@ -2938,7 +2938,7 @@ def cmd_status(args):
     rv = (conf.get("claude") or {}).get("review") or {}
     print("  %s Weekly review: %s" % (ui.green("●") if rv.get("on", True) else ui.dim("●"), ("%ss at %s; last %s" % (rv.get("day", "Monday"), rv.get("at", "08:00"), ("%s ago" % span(time.time() - r["at"])) if r.get("at") else "never")) if rv.get("on", True) else "off"))
     ad = load_json(state_path("advice"), {})
-    print("  %s Advisor: %s" % (ui.red("●") if ad.get("bad") else ui.yellow("●") if ad.get("warn") else ui.green("●") if ad.get("at") else ui.dim("●"), ("last checked %s ago: %d to fix, %d to look at" % (span(time.time() - ad["at"]), ad.get("bad", 0), ad.get("warn", 0))) if ad.get("at") else "not checked yet ('svm-vmhelper advise')"))
+    print("  %s Advisor: %s" % (ui.red("●") if ad.get("bad") else ui.yellow("●") if ad.get("warn") else ui.green("●") if ad.get("at") else ui.dim("●"), ("last checked %s ago: %d to fix, %d to look at" % (span(time.time() - ad["at"]), ad.get("bad", 0), ad.get("warn", 0))) if ad.get("at") else "not checked yet ('sudo svm-vmhelper advise')"))
     svc = (conf.get("watch") or {}).get("services") or []
     if svc:
         down = [s.get("name") for s in svc if (state.get("services", {}).get(s.get("url")) or {}).get("down_since")]
@@ -2982,7 +2982,7 @@ def cmd_review(args):
         print("    " + line)
     print()
     if not send_it:
-        ui.note("Not sent: 'svm-vmhelper review --send' sends it to your channels too.")
+        ui.note("Not sent: 'sudo svm-vmhelper review --send' sends it to your channels too.")
     else:
         ui.note("The service sends it within a minute (after quiet hours, if they're on now).")
     pool.close()
@@ -3009,7 +3009,7 @@ def cmd_advise(args):
 def cmd_xapi(args):
     """One Python expression on the pool's API (x is session.xenapi): its result as JSON."""
     if not args:
-        die("Usage: svm-vmhelper xapi 'x.VM.get_all_records()'")
+        die("Usage: sudo svm-vmhelper xapi 'x.VM.get_all_records()'")
     pool, conf, sec = need_pool()
     env = {"x": pool.x, "pool": pool, "json": json, "time": time}
     try:
@@ -3239,7 +3239,7 @@ def setup_alerts(n, total, x, pool_ref, pool_name):
                 me = ui.spin("Checking the bot", lambda: get_json("https://api.telegram.org/bot%s/getMe" % token))
                 ui.ok("Bot @%s" % me.get("result", {}).get("username", "?"))
             except Exception:
-                ui.warn("Telegram didn't take that token; check it later with 'svm-vmhelper test'.")
+                ui.warn("Telegram didn't take that token; check it later with 'sudo svm-vmhelper test'.")
             chat = old.get("chat", "")
             ui.note("Now send any message to your bot (or add it to a group and write there), then press Enter: this helper finds the chat by itself.")
             ui.ask("Press Enter when you've sent it", " ", keep_hint="")
@@ -3991,14 +3991,16 @@ def cmd_setup(args):
         "Claude:   " + (Claude(conf, sec).how() if Claude(conf, sec).ready() else "off"),
         "Review:   " + (("%ss at %s, %s" % (rv.get("day"), rv.get("at"), "by Claude" if Claude(conf, sec).ready() else "a plain summary")) if rv.get("on") else "off"),
         "",
-        ui.cyan("svm-vmhelper status") + "        how it's doing, what it did lately",
-        ui.cyan("svm-vmhelper check") + "         one look now",
-        ui.cyan("svm-vmhelper test") + "          a test alert to your phone",
-        ui.cyan("svm-vmhelper review") + "        this week's review, now",
-        ui.cyan("svm-vmhelper advise") + "        the Advisor's checklist, now",
-        ui.cyan("sudo svm-vmhelper setup") + "    change these answers",
-        ui.cyan("journalctl -u svm-vmhelper -f") + "  its log, live",
     ]
+    lines += [ui.cyan(command.ljust(31)) + what for command, what in (
+        ("sudo svm-vmhelper status", "how it's doing, what it did lately"),
+        ("sudo svm-vmhelper check", "one look now"),
+        ("sudo svm-vmhelper test", "a test alert to your phone"),
+        ("sudo svm-vmhelper review", "this week's review, now"),
+        ("sudo svm-vmhelper advise", "the Advisor's checklist, now"),
+        ("sudo svm-vmhelper setup", "change these answers"),
+        ("journalctl -u svm-vmhelper -f", "its log, live"),
+    )]
     ui.box("Done", lines)
     print()
 

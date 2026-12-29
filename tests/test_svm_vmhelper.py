@@ -1434,6 +1434,18 @@ class Checked(unittest.TestCase):
                 self.assertIn("==", line)
                 self.assertIn("--hash=sha256:", line)
 
+    def test_commands_are_shown_with_sudo(self):
+        import ast
+        import re
+        with open(os.path.join(HERE, "..", "svm-vmhelper.py")) as f:
+            tree = ast.parse(f.read())
+        docs = {id(n.body[0].value) for n in ast.walk(tree) if getattr(n, "body", None) and isinstance(n.body, list) and isinstance(n.body[0], ast.Expr)}
+        names = "|".join(k for k in h.COMMANDS if k not in ("version", "run", "fetch-claude"))
+        shown = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs]
+        bare = [s for s in shown if re.search(r"(?<!sudo )(?<!by )svm-vmhelper (%s)\b" % names, s)]
+        self.assertEqual(bare, [])
+        self.assertTrue([s for s in shown if "sudo svm-vmhelper status" in s])
+
     def test_the_package_list_keeps_its_versions(self):
         # scripts/lock.sh had its own copy of them, and put updated packages back
         root = tempfile.mkdtemp(dir=TMP)

@@ -14,7 +14,8 @@
 # It installs Python and a few tools from your system's packages, then:
 #   /opt/svm-vmhelper/          the helper (its Python packages in venv/, at the versions and
 #                               checksums in requirements.txt)
-#   /usr/local/bin/svm-vmhelper its command (and svm-helper, the name the desktop app's hints use)
+#   /usr/local/bin/svm-vmhelper its command (and svm-helper, the name the desktop app's hints use),
+#                               linked from /usr/bin: sudo on Rocky and Alma looks only there
 #   /etc/svm-vmhelper/          config.json and secrets.cred (encrypted; root only)
 #   /var/lib/svm-vmhelper/      what it keeps (its log, state, last review)
 #   svm-vmhelper.service        the service, as the unprivileged user svm-vmhelper
@@ -203,6 +204,14 @@ exec $APP/venv/bin/python $APP/svm-vmhelper.py "\$@"
 EOF
 chmod 0755 /usr/local/bin/svm-vmhelper
 ln -sfn svm-vmhelper /usr/local/bin/svm-helper
+# sudo on Rocky and Alma doesn't look in /usr/local/bin
+for name in svm-vmhelper svm-helper; do
+  if [[ -e "/usr/bin/$name" && ! -L "/usr/bin/$name" ]]; then
+    warn "/usr/bin/$name is another program: left as it is"
+  else
+    ln -sfn /usr/local/bin/svm-vmhelper "/usr/bin/$name"
+  fi
+done
 install -m 0644 "$APP/svm-vmhelper.service" /etc/systemd/system/svm-vmhelper.service
 systemctl daemon-reload
 systemctl try-restart svm-vmhelper >>"$LOG" 2>&1 || true

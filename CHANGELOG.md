@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `sudo svm-vmhelper` works on Rocky and Alma. It answered "command not found", because `sudo`
+  there doesn't look in `/usr/local/bin` (#8).
+- The commands setup lists when it is done, and four other messages, show the `sudo` they need
+  (#9).
+
 ## [0.1.0] - 2026-12-28
 
 ### Added

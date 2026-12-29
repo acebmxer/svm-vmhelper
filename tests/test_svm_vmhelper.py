@@ -1434,6 +1434,36 @@ class Checked(unittest.TestCase):
                 self.assertIn("==", line)
                 self.assertIn("--hash=sha256:", line)
 
+    def test_the_package_list_keeps_its_versions(self):
+        # scripts/lock.sh had its own copy of them, and put updated packages back
+        root = tempfile.mkdtemp(dir=TMP)
+        os.makedirs(os.path.join(root, "scripts"))
+        shutil.copy(os.path.join(HERE, "..", "scripts", "lock.sh"), os.path.join(root, "scripts"))
+        listed = os.path.join(root, "requirements.txt")
+        podman = os.path.join(root, "podman")  # a pretend one: it keeps what it was asked
+        with open(podman, "w") as f:
+            f.write('#!/bin/sh\n{ printf "%s\\n" "$@"; cat; } >"$ASKED"\nprintf "===R\\nnew==1\\n===B\\nbuild==1\\n"\n')
+        os.chmod(podman, 0o755)
+        env = dict(os.environ, DOCKER=podman, ASKED=os.path.join(root, "asked"))
+        run = lambda: subprocess.run(["bash", os.path.join(root, "scripts", "lock.sh")], env=env, capture_output=True, text=True)
+        pins = ["xenapi==99.1.0", "anthropic==99.2.0", "segno==99.3.0", "cryptography==99.4.0"]
+        with open(listed, "w") as f:
+            f.write("".join(p + " \\\n    --hash=sha256:00\n" for p in pins))
+        done = run()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        with open(env["ASKED"]) as f:
+            asked = f.read()
+        self.assertEqual([l for l in asked.splitlines() if l in pins], pins)
+        with open(listed) as f:
+            self.assertIn("new==1", f.read())
+        with open(listed, "w") as f:
+            f.write("xenapi==99.1.0 \\\n    --hash=sha256:00\n")
+        done = run()
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("No version of anthropic", done.stderr)
+        with open(listed) as f:
+            self.assertIn("xenapi==99.1.0", f.read())  # left as it was
+
     def test_another_helper(self):
         now = time.time()
         conf = {"helper_id": "me", "self_vm": "u-me"}

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-28
+
 ### Fixed
 
 - `sudo svm-vmhelper` works on Rocky and Alma. It answered "command not found", because `sudo`

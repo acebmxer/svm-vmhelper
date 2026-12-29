@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-28
+
 ### Added
 
 - First version: a helper VM for Simple VM Manager, adapted from the helper in Simple VM Manager

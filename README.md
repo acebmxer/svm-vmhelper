@@ -112,8 +112,9 @@ why.
 
 ## Releasing
 
-For the maintainer: publish a release on GitHub with a tag like `v0.1.0` that matches `VERSION`,
-then run `scripts/sign-release.sh v0.1.0` on the computer that holds the signing key.
+For the maintainer: save a draft release on GitHub with a new tag like `v0.1.0` that matches
+`VERSION`, targeting `main`. Run `scripts/sign-release.sh v0.1.0` on the computer that holds the
+signing key, then publish the draft.
 
 ## Contributing
 

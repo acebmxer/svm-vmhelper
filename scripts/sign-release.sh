@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Signs a published release with your key and attaches the two files a helper VM installs:
-# svm-vmhelper.tar.gz and svm-vmhelper.tar.gz.sig. Run it on your own computer, after publishing
-# the release on GitHub:   scripts/sign-release.sh v0.1.0
+# Signs a release with your key and attaches the two files a helper VM installs:
+# svm-vmhelper.tar.gz and svm-vmhelper.tar.gz.sig. Run it on your own computer, after saving the
+# release as a draft on GitHub and before publishing it:   scripts/sign-release.sh v0.1.0
+# A draft has no tag yet, so it signs main; publish the draft with main as its target.
 # The key: ~/Projects/.credentials/svm-vmhelper/release-key (or set SIGNING_KEY). Needs git, gh
 # and ssh-keygen.
 set -euo pipefail
@@ -12,16 +13,20 @@ key="${SIGNING_KEY:-$HOME/Projects/.credentials/svm-vmhelper/release-key}"
 [[ -f "$key" ]] || { echo "No signing key at $key" >&2; exit 1; }
 
 git fetch -q --tags origin
-git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { echo "There is no tag $tag" >&2; exit 1; }
-[[ "v$(git show "$tag:VERSION" | tr -d '[:space:]')" == "$tag" ]] || { echo "VERSION in $tag isn't ${tag#v}" >&2; exit 1; }
+if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+  ref="refs/tags/$tag"
+else
+  ref="refs/remotes/origin/main"  # a draft: publishing it puts the tag here
+fi
+[[ "v$(git show "$ref:VERSION" | tr -d '[:space:]')" == "$tag" ]] || { echo "VERSION in $ref isn't ${tag#v}" >&2; exit 1; }
 
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
-git archive --format=tar.gz --prefix=svm-vmhelper/ -o "$out/svm-vmhelper.tar.gz" "refs/tags/$tag"
+git archive --format=tar.gz --prefix=svm-vmhelper/ -o "$out/svm-vmhelper.tar.gz" "$ref"
 ssh-keygen -Y sign -f "$key" -n svm-vmhelper-release "$out/svm-vmhelper.tar.gz"
-git show "$tag:release-signers" >"$out/signers"
+git show "$ref:release-signers" >"$out/signers"
 ssh-keygen -Y verify -f "$out/signers" -I svm-vmhelper-release -n svm-vmhelper-release \
   -s "$out/svm-vmhelper.tar.gz.sig" <"$out/svm-vmhelper.tar.gz" ||
-  { echo "That key isn't in release-signers of $tag: the helper VM would refuse it." >&2; exit 1; }
+  { echo "That key isn't in release-signers of $ref: the helper VM would refuse it." >&2; exit 1; }
 gh release upload "$tag" "$out/svm-vmhelper.tar.gz" "$out/svm-vmhelper.tar.gz.sig"
 echo "Signed and attached to $tag."

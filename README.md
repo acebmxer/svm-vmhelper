@@ -33,12 +33,11 @@ Quiet hours hold alerts that aren't critical and send them when quiet hours end.
    ```
 3. Check the signature with the release key:
    ```sh
-   echo 'svm-vmhelper-release ssh-ed25519 THE-RELEASE-KEY' > signers
+   echo 'svm-vmhelper-release ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIR/n7Yh7sH02k20C5MD/Q2xTiVZH7P3xqfpQwfA6Edi' > signers
    ssh-keygen -Y verify -f signers -I svm-vmhelper-release -n svm-vmhelper-release \
      -s svm-vmhelper.tar.gz.sig < svm-vmhelper.tar.gz
    ```
-   Go on only if it says `Good "svm-vmhelper-release" signature`. (`THE-RELEASE-KEY` is filled in
-   here with the first release.)
+   Go on only if it says `Good "svm-vmhelper-release" signature`.
 4. Unpack and run setup:
    ```sh
    tar -xzf svm-vmhelper.tar.gz

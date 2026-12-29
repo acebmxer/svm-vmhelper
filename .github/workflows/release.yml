@@ -1,0 +1,54 @@
+name: Release
+
+# Publishing a release on GitHub starts this. It packs the tag, signs it and attaches the two files
+# a helper VM installs, svm-vmhelper.tar.gz and svm-vmhelper.tar.gz.sig (scripts/sign-release.sh).
+# The signing key is the repo secret RELEASE_SIGNING_KEY; its public half has to be in
+# release-signers. By hand (Actions -> Release -> Run workflow): the same for a release that is
+# already published and has no files.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to add the files to, like v0.1.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Sign the release and attach its files
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          files=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          if grep -qx svm-vmhelper.tar.gz <<<"$files" && grep -qx svm-vmhelper.tar.gz.sig <<<"$files"; then
+            echo "$TAG already has its files."
+            exit 0
+          fi
+          if [[ -z "$RELEASE_SIGNING_KEY" ]]; then
+            echo "::error::The repo secret RELEASE_SIGNING_KEY is not set, so $TAG has no files"
+            exit 1
+          fi
+          key="$RUNNER_TEMP/release-key"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$RELEASE_SIGNING_KEY" >"$key")
+          SIGNING_KEY="$key" scripts/sign-release.sh "$TAG"

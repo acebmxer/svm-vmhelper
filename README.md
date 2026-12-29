@@ -115,9 +115,10 @@ why.
 
 ## Releasing
 
-For the maintainer: save a draft release on GitHub with a new tag like `v0.1.0` that matches
-`VERSION`, targeting `main`. Run `scripts/sign-release.sh v0.1.0` on the computer that holds the
-signing key, then publish the draft.
+For the maintainer: publish a release on GitHub with a new tag like `v0.1.0` that matches
+`VERSION`, targeting `main`. The Release workflow then signs it and attaches the two files, in
+about a minute. The signing key is the repo secret `RELEASE_SIGNING_KEY`. If a run fails, start it
+again for that tag under Actions, Release, Run workflow.
 
 ## Contributing
 

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Signs a release with your key and attaches the two files a helper VM installs:
-# svm-vmhelper.tar.gz and svm-vmhelper.tar.gz.sig. Run it on your own computer, after saving the
-# release as a draft on GitHub and before publishing it:   scripts/sign-release.sh v0.1.0
-# A draft has no tag yet, so it signs main; publish the draft with main as its target.
-# The key: ~/Projects/.credentials/svm-vmhelper/release-key (or set SIGNING_KEY). Needs git, gh
-# and ssh-keygen.
+# svm-vmhelper.tar.gz and svm-vmhelper.tar.gz.sig:   scripts/sign-release.sh v0.1.0
+# The Release workflow runs it when a release is published. It also works by hand on your own
+# computer, before or after publishing. A draft has no tag yet, so for one it signs main; publish
+# that draft with main as its target.
+# The key: ~/Projects/.credentials/svm-vmhelper/release-key (or set SIGNING_KEY to its path).
+# Needs git, gh and ssh-keygen.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tag="${1:-}"

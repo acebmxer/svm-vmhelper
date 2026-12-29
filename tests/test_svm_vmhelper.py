@@ -1446,6 +1446,18 @@ class Checked(unittest.TestCase):
         self.assertEqual(bare, [])
         self.assertTrue([s for s in shown if "sudo svm-vmhelper status" in s])
 
+    def test_setup_keeps_the_curl_that_is_there(self):
+        # the full curl can't be installed beside Rocky and Alma 9's curl-minimal
+        with open(os.path.join(HERE, "..", "setup.sh")) as f:
+            block = f.read().split("\n  dnf)\n", 1)[1].split("\n    ;;", 1)[0]
+        bash = shutil.which("bash")
+        for has, before in ((True, "curl() { :; }; "), (False, "")):
+            script = before + 'run() { shift; echo "$*"; }; systemctl() { :; }; tpm=""; LOG=/dev/null; PATH=/nonexistent\n' + block
+            done = subprocess.run([bash, "-euo", "pipefail", "-c", script], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("python3", done.stdout.split())
+            self.assertEqual("curl" in done.stdout.split(), not has)
+
     def test_the_package_list_keeps_its_versions(self):
         # scripts/lock.sh had its own copy of them, and put updated packages back
         root = tempfile.mkdtemp(dir=TMP)

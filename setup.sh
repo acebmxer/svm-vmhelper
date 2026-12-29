@@ -152,7 +152,10 @@ case $PM in
     systemctl enable --now systemd-timesyncd >>"$LOG" 2>&1 || true
     ;;
   dnf)
-    run "Python and the rest" dnf install -y -q python3 ca-certificates curl openssh-clients gnupg2 ${tpm:+tpm2-tss} || die "The packages couldn't be installed."
+    # Rocky and Alma 9 may have curl-minimal, which is enough, and the full curl conflicts with it
+    curl=curl
+    command -v curl >/dev/null && curl=""
+    run "Python and the rest" dnf install -y -q python3 ca-certificates ${curl:+curl} openssh-clients gnupg2 ${tpm:+tpm2-tss} || die "The packages couldn't be installed."
     systemctl enable --now chronyd >>"$LOG" 2>&1 || true
     ;;
   pacman)

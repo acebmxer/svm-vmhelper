@@ -8,6 +8,8 @@
   there doesn't look in `/usr/local/bin` (#8).
 - The commands setup lists when it is done, and four other messages, show the `sudo` they need
   (#9).
+- Setup no longer stops on Rocky and Alma 9 systems that have `curl-minimal`: it uses the `curl`
+  that is there (#10).
 
 ## [0.1.0] - 2026-12-28
 

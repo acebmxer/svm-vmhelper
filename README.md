@@ -97,6 +97,9 @@ sudo svm-vmhelper update
 Nothing updates by itself. The release is refused if it is not signed with the release key or is
 older than the one installed. Your answers stay.
 
+On Rocky or Alma, 0.1.0 answers `command not found`. Update that version with
+`sudo /usr/local/bin/svm-vmhelper update`; later versions don't need the path.
+
 ## How it's kept safe
 
 - The pool's password and Claude's token or key are encrypted on the VM and unlocked only for the

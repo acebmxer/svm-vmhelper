@@ -1434,6 +1434,30 @@ class Checked(unittest.TestCase):
                 self.assertIn("==", line)
                 self.assertIn("--hash=sha256:", line)
 
+    def test_commands_are_shown_with_sudo(self):
+        import ast
+        import re
+        with open(os.path.join(HERE, "..", "svm-vmhelper.py")) as f:
+            tree = ast.parse(f.read())
+        docs = {id(n.body[0].value) for n in ast.walk(tree) if getattr(n, "body", None) and isinstance(n.body, list) and isinstance(n.body[0], ast.Expr)}
+        names = "|".join(k for k in h.COMMANDS if k not in ("version", "run", "fetch-claude"))
+        shown = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs]
+        bare = [s for s in shown if re.search(r"(?<!sudo )(?<!by )svm-vmhelper (%s)\b" % names, s)]
+        self.assertEqual(bare, [])
+        self.assertTrue([s for s in shown if "sudo svm-vmhelper status" in s])
+
+    def test_setup_keeps_the_curl_that_is_there(self):
+        # the full curl can't be installed beside Rocky and Alma 9's curl-minimal
+        with open(os.path.join(HERE, "..", "setup.sh")) as f:
+            block = f.read().split("\n  dnf)\n", 1)[1].split("\n    ;;", 1)[0]
+        bash = shutil.which("bash")
+        for has, before in ((True, "curl() { :; }; "), (False, "")):
+            script = before + 'run() { shift; echo "$*"; }; systemctl() { :; }; tpm=""; LOG=/dev/null; PATH=/nonexistent\n' + block
+            done = subprocess.run([bash, "-euo", "pipefail", "-c", script], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("python3", done.stdout.split())
+            self.assertEqual("curl" in done.stdout.split(), not has)
+
     def test_the_package_list_keeps_its_versions(self):
         # scripts/lock.sh had its own copy of them, and put updated packages back
         root = tempfile.mkdtemp(dir=TMP)

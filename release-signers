@@ -1,0 +1,3 @@
+# The public keys that may sign a release of svm-vmhelper, one per line, in ssh-keygen's
+# "allowed signers" form:   svm-vmhelper-release ssh-ed25519 AAAA...
+# "sudo svm-vmhelper update" installs nothing that isn't signed by one of these.

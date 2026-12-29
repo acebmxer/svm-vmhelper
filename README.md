@@ -1,0 +1,128 @@
+# svm-vmhelper
+
+A small Linux VM that looks after your XenServer or XCP-ng pool from outside it, through the
+pool's own API. Nothing is installed on the servers.
+
+It is a helper VM for [Simple VM Manager](https://github.com/jpaferreira-git/simple-vm-manager),
+adapted from the helper that comes with it, with a different approach to passwords and updates.
+It is a separate project, not made or supported by the authors of Simple VM Manager.
+
+## What it does
+
+- **Every minute:** sends the pool's new alerts to Telegram, ntfy, Discord, Home Assistant or a
+  webhook; checks each server; tells you when it can't reach the pool; watches the services you
+  name; warns about full storage; runs a missed snapshot schedule once; mounts shared storage
+  again; starts VMs in order after the pool starts.
+- **Every hour:** checks the servers' clocks.
+- **Every day:** the checklist for Simple VM Manager's Advisor page, explained by Claude.
+- **Every week:** a health review, written by Claude or as a plain summary.
+- **When the app asks:** checks now, sends a test, copies disks for VMware and Proxmox
+  conversions.
+
+Quiet hours hold alerts that aren't critical and send them when quiet hours end.
+
+## Install
+
+1. Make a small VM in the pool: Debian 12 or newer, Ubuntu 24.04 or newer, Fedora, Rocky or
+   Alma 9 or newer, or Arch. 1 vCPU, 1 GB of memory and 8 GB of disk are enough. Give it a
+   virtual TPM if your pool supports it.
+2. In the VM, download the newest release and its signature:
+   ```sh
+   curl -fsSLO https://github.com/acebmxer/svm-vmhelper/releases/latest/download/svm-vmhelper.tar.gz
+   curl -fsSLO https://github.com/acebmxer/svm-vmhelper/releases/latest/download/svm-vmhelper.tar.gz.sig
+   ```
+3. Check the signature with the release key:
+   ```sh
+   echo 'svm-vmhelper-release ssh-ed25519 THE-RELEASE-KEY' > signers
+   ssh-keygen -Y verify -f signers -I svm-vmhelper-release -n svm-vmhelper-release \
+     -s svm-vmhelper.tar.gz.sig < svm-vmhelper.tar.gz
+   ```
+   Go on only if it says `Good "svm-vmhelper-release" signature`. (`THE-RELEASE-KEY` is filled in
+   here with the first release.)
+4. Unpack and run setup:
+   ```sh
+   tar -xzf svm-vmhelper.tar.gz
+   sudo bash svm-vmhelper/setup.sh
+   ```
+5. Answer its questions: your pool, where alerts go, and Claude.
+
+Use one helper per pool. A second one stands down, because two would overwrite each other's notes.
+
+**In the app, don't use its helper setup commands or *Update it*:** those install the original
+helper. This one ignores the app's update requests.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `sudo svm-vmhelper status` | how it's doing, and what it did lately |
+| `sudo svm-vmhelper check` | one look now |
+| `sudo svm-vmhelper test` | a test alert to your channels |
+| `sudo svm-vmhelper review [--send]` | this week's review, now |
+| `sudo svm-vmhelper advise` | the Advisor's checklist, now |
+| `sudo svm-vmhelper xapi 'expr'` | one Python expression on the pool's API (`x` = `session.xenapi`) |
+| `sudo svm-vmhelper shell` | a Python shell on the pool's API |
+| `sudo svm-vmhelper trust` | pin the servers' certificates again, after you renew one |
+| `sudo svm-vmhelper approve vmware\|proxmox ADDRESS` | allow a conversion source (`approve list`, `approve remove ADDRESS`) |
+| `sudo svm-vmhelper setup` | the questions again |
+| `sudo svm-vmhelper update` | install the newest signed release |
+| `svm-vmhelper version` | its version |
+
+`svm-helper`, the name the app's hints use, works too.
+
+## Converting from VMware or Proxmox
+
+Before the first conversion from a server, run `sudo svm-vmhelper approve vmware ADDRESS` or
+`sudo svm-vmhelper approve proxmox ADDRESS` on the helper VM. Compare the fingerprint it shows
+with the one the server shows. Without this the helper does not send that server's password.
+
+## Claude
+
+Setup offers three choices: your Claude subscription (Pro, Max or Ultra), signed in on the web; an
+Anthropic API key, billed per use; or off, and the weekly review is a plain summary.
+
+To sign in from a phone, scan the code setup shows. The page is on your own network and uses a
+certificate made on the spot, so the phone warns once: compare the fingerprint with the one in
+the terminal.
+
+**With Claude on, data about your pool goes to Anthropic:** server and VM names, VM
+descriptions, server addresses, network names, storage and load figures, the text of alerts, and
+what you wrote to the Advisor.
+
+## Updating
+
+```sh
+sudo svm-vmhelper update
+```
+
+Nothing updates by itself. The release is refused if it is not signed with the release key or is
+older than the one installed. Your answers stay.
+
+## How it's kept safe
+
+- The pool's password and Claude's token or key are encrypted on the VM and unlocked only for the
+  service. With a virtual TPM they can't be read from a copy of the disk. **Without a TPM, someone
+  with a copy of the whole disk can unlock them.** Root on the running VM can always read them.
+- It talks to the pool over HTTPS with the servers' certificates pinned.
+- The service runs as its own user, without root, in a systemd sandbox. Its commands need `sudo`.
+- Where alerts go is kept in the pool's settings; each channel's token and address are in a XAPI
+  secret that only a pool operator or above can read.
+
+[docs/original-issues.md](docs/original-issues.md) lists what was changed from the original and
+why.
+
+## Releasing
+
+For the maintainer: publish a release on GitHub with a tag like `v0.1.0` that matches `VERSION`,
+then run `scripts/sign-release.sh v0.1.0` on the computer that holds the signing key.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). Pull requests target `dev`. Bugs and
+ideas go in the [issues](https://github.com/acebmxer/svm-vmhelper/issues); to
+report a security problem, see [SECURITY.md](SECURITY.md).
+
+## License
+
+MIT, given as it is, with no warranty. See [LICENSE](LICENSE).

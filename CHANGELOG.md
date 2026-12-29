@@ -1,0 +1,26 @@
+# Changelog
+
+## [Unreleased]
+
+### Added
+
+- First version: a helper VM for Simple VM Manager, adapted from the helper in Simple VM Manager
+  1.33.0 (helper 2.5.0). It does what that one does: alerts, server and service checks, storage
+  warnings, missed snapshot schedules, shared storage, VM start order, clocks, the Advisor, the
+  weekly review, disk copies for VMware and Proxmox conversions, and Claude by subscription or
+  API key.
+
+### Security
+
+- The pool's password and Claude's token or key are encrypted on the VM, and tied to its TPM when
+  it has one. Alert tokens kept on the VM are encrypted too.
+- Releases are signed. Nothing updates unless `sudo svm-vmhelper update` is run, and an unsigned
+  or older release is refused.
+- A VMware or Proxmox server's password is sent only after that server was approved on the VM.
+- The sign-in page for Claude on a phone is encrypted.
+- The service's commands need `sudo`.
+
+### Fixed
+
+- The problems found in the original helper are listed, with what was done about each, in
+  [docs/original-issues.md](docs/original-issues.md).

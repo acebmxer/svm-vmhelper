@@ -9,17 +9,23 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tag="${1:-}"
-[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Usage: scripts/sign-release.sh v0.1.0" >&2; exit 1; }
+[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+    echo "Usage: scripts/sign-release.sh v0.1.0" >&2; exit 1
+}
 key="${SIGNING_KEY:-$HOME/Projects/.credentials/svm-vmhelper/release-key}"
-[[ -f "$key" ]] || { echo "No signing key at $key" >&2; exit 1; }
+[[ -f "$key" ]] || {
+    echo "No signing key at $key" >&2; exit 1
+}
 
 git fetch -q --tags origin
 if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-  ref="refs/tags/$tag"
+    ref="refs/tags/$tag"
 else
-  ref="refs/remotes/origin/main"  # a draft: publishing it puts the tag here
+    ref="refs/remotes/origin/main" # a draft: publishing it puts the tag here
 fi
-[[ "v$(git show "$ref:VERSION" | tr -d '[:space:]')" == "$tag" ]] || { echo "VERSION in $ref isn't ${tag#v}" >&2; exit 1; }
+[[ "v$(git show "$ref:VERSION" | tr -d '[:space:]')" == "$tag" ]] || {
+    echo "VERSION in $ref isn't ${tag#v}" >&2; exit 1
+}
 
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
@@ -27,7 +33,9 @@ git archive --format=tar.gz --prefix=svm-vmhelper/ -o "$out/svm-vmhelper.tar.gz"
 ssh-keygen -Y sign -f "$key" -n svm-vmhelper-release "$out/svm-vmhelper.tar.gz"
 git show "$ref:release-signers" >"$out/signers"
 ssh-keygen -Y verify -f "$out/signers" -I svm-vmhelper-release -n svm-vmhelper-release \
-  -s "$out/svm-vmhelper.tar.gz.sig" <"$out/svm-vmhelper.tar.gz" ||
-  { echo "That key isn't in release-signers of $ref: the helper VM would refuse it." >&2; exit 1; }
+    -s "$out/svm-vmhelper.tar.gz.sig" <"$out/svm-vmhelper.tar.gz" \
+    || {
+        echo "That key isn't in release-signers of $ref: the helper VM would refuse it." >&2; exit 1
+    }
 gh release upload "$tag" "$out/svm-vmhelper.tar.gz" "$out/svm-vmhelper.tar.gz.sig"
 echo "Signed and attached to $tag."

@@ -30,7 +30,8 @@ still looks the same on `dev`.
 ## Before you open it
 
 ```bash
-shellcheck -S warning setup.sh scripts/*.sh
+shellcheck setup.sh scripts/*.sh .github/scripts/*.sh
+shfmt -d setup.sh scripts/*.sh .github/scripts/*.sh
 python -m venv .venv && . .venv/bin/activate
 pip install --require-hashes -r requirements-build.txt
 pip install --require-hashes --no-build-isolation -r requirements.txt
@@ -45,3 +46,14 @@ CI runs the same checks.
   [CHANGELOG.md](CHANGELOG.md), in the style of the entries already there.
 - Keep one change per pull request. If a fix closes an issue, write
   `Fixes #<number>` in the description.
+
+## Releases
+
+Nobody makes a release or a tag by hand.
+
+- **Stable.** Set the version in `VERSION` and move `[Unreleased]` into a dated
+  section on `dev`, then merge `dev` into `main`. GitHub makes a **draft** release
+  `v<version>` with that section as its notes. Read it and publish it; publishing
+  creates the tag, and the Release workflow then signs the release and attaches its
+  two files. Without a dated section for the version, or when it is already tagged,
+  no draft is made.
